@@ -11,6 +11,15 @@ datasource db {
 enum Role {
   ADMIN
   CUSTOMER
+  TRADER
+}
+
+enum CopyStatus {
+  PENDING_APPROVAL
+  ACTIVE
+  PAUSED
+  REJECTED
+  TERMINATED
 }
 
 enum UserStatus {
@@ -88,22 +97,27 @@ model User {
   createdAt     DateTime   @default(now())
   updatedAt     DateTime   @updatedAt
 
-  accounts                Account[]
-  sessions                Session[]
-  investments             Investment[]
-  withdrawals             Withdrawal[]
-  tradingBotSubscriptions TradingBotSubscription[]
-  depositRequests DepositRequest[]
-  wallet                  Wallet?
-  customerAllocation      CustomerAllocation?
-  sentTransfers           InternalTransfer[]       @relation("TransferSender")
-  receivedTransfers       InternalTransfer[]       @relation("TransferRecipient")
+  accounts                    Account[]
+  sessions                    Session[]
+  investments                 Investment[]
+  withdrawals                 Withdrawal[]
+  tradingBotSubscriptions     TradingBotSubscription[]
+  depositRequests             DepositRequest[]
+  wallet                      Wallet?
+  customerAllocation          CustomerAllocation?
+  copyTradingWallet           CopyTradingWallet?
+  copyWalletAdminTransactions CopyTradingWalletTransaction[] @relation("CopyWalletTransactionAdmin")
+  sentTransfers               InternalTransfer[]             @relation("TransferSender")
+  receivedTransfers           InternalTransfer[]             @relation("TransferRecipient")
 
   adminWalletCredits WalletTransaction[] @relation("WalletTransactionAdmin")
 
-  kycApplication  KycApplication?
-  kycReviews      KycApplication[] @relation("KycReviewer")
-  
+  kycApplication KycApplication?
+  kycReviews     KycApplication[] @relation("KycReviewer")
+
+  // Added opposite relation fields for Copy Trading
+  investorRelations     CopyRelation[] @relation("InvestorRelations")
+  masterTraderRelations CopyRelation[] @relation("MasterTraderRelations")
 
   @@index([role])
   @@index([status])
@@ -400,4 +414,76 @@ model DepositRequest {
   @@index([userId])
   @@index([status])
   @@index([createdAt])
+}
+
+// Add these relations inside your existing `User` model:
+// copierRelations       CopyRelation[] @relation("InvestorRelations")
+// masterTraderRelations CopyRelation[] @relation("MasterTraderRelations")
+
+model CopyTradingWallet {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  balance   Decimal  @default(0) @db.Decimal(20, 2)
+  currency  String   @default("USD")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user         User                           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions CopyTradingWalletTransaction[]
+}
+
+enum CopyTradingWalletTransactionType {
+  FUNDING
+  REFUND
+  PROFIT
+  LOSS
+  WITHDRAWAL
+  CREDIT
+  DEBIT
+}
+
+model CopyTradingWalletTransaction {
+  id             String  @id @default(cuid())
+  walletId       String
+  copyRelationId String?
+  adminId        String?
+
+  amount      Decimal                          @db.Decimal(20, 2)
+  type        CopyTradingWalletTransactionType
+  description String
+  reference   String                           @unique @default(cuid())
+  createdAt   DateTime                         @default(now())
+
+  wallet       CopyTradingWallet @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  copyRelation CopyRelation?     @relation(fields: [copyRelationId], references: [id], onDelete: SetNull)
+  admin        User?             @relation("CopyWalletTransactionAdmin", fields: [adminId], references: [id], onDelete: SetNull)
+
+  @@index([walletId, createdAt])
+  @@index([copyRelationId])
+  @@index([adminId])
+}
+
+model CopyRelation {
+  id                 String     @id @default(cuid())
+  investorId         String
+  masterTraderId     String?
+  traderIdentifier   String?
+  allocatedAmount    Decimal    @db.Decimal(20, 2)
+  stopLossPercentage Decimal    @default(20.00) @db.Decimal(5, 2)
+  status             CopyStatus @default(PENDING_APPROVAL)
+  linkedAt           DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  investor User @relation("InvestorRelations", fields: [investorId], references: [id], onDelete: Cascade)
+
+  masterTrader User? @relation("MasterTraderRelations", fields: [masterTraderId], references: [id], onDelete: Cascade)
+
+  walletTransactions CopyTradingWalletTransaction[]
+
+  @@unique([investorId, masterTraderId])
+  @@index([investorId, traderIdentifier])
+  @@index([investorId])
+  @@index([masterTraderId])
+  @@index([traderIdentifier])
+  @@index([status])
 }

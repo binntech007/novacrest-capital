@@ -10,6 +10,7 @@ import {
   ArrowUpFromLine,
   Settings,
   LockKeyhole,
+  CandlestickChart,
   FileCheck2,
 } from "lucide-react";
 import Link from "next/link";
@@ -26,6 +27,7 @@ const navigation = [
   { label: "KYC Verification", href: "/admin/kyc", icon: FileCheck2 },
   { label: "Transactions", href: "/admin/transactions", icon: ArrowLeftRight },
   { label: "Deposits", href: "/admin/deposits", icon: ArrowUpFromLine },
+  { label: "copy-requests", href: "/admin/copy-requests", icon: CandlestickChart },
   { label: "Withdrawals", href: "/admin/withdrawals", icon: ArrowDownToLine },
   { label: "Settings", href: "/admin/settings", icon: Settings },
 ];

@@ -31,6 +31,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         },
       },
 
+      
       async authorize(credentials) {
         const email = String(
           credentials?.email ?? ""

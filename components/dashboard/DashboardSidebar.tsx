@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
+
 import {
   Wallet,
   LayoutDashboard,
@@ -13,6 +14,7 @@ import {
   LogOut,
   CircleHelp,
   X,
+  CandlestickChart,
   Bot,
   TrendingUp,
 } from "lucide-react";
@@ -53,12 +55,18 @@ const navigation = [
     href: "/dashboard/demo-trading",
     icon: TrendingUp,
   },
+   {
+    label: "Copy Trading",
+    href: "/dashboard/copy-trading",
+    icon: CandlestickChart,
+  },
   {
     label: "Settings",
     href: "/dashboard/settings",
     icon: Settings,
   },
 ];
+
 
 type Props = {
   mobileOpen?: boolean;
